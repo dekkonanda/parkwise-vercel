@@ -1,0 +1,1 @@
+Firmware ESP32 yang lama masih melayani /status secara lokal. Untuk mengirim status ke cloud Vercel, firmware harus POST JSON ke https://DOMAIN-VERCEL/api/sensor-update dengan header x-sensor-key: SENSOR_API_KEY dan body contoh: {"slots":{"A1":"free","A2":"occupied","A3":"free","A4":"fault"}}. Jangan hardcode key di firmware yang akan dipublikasikan ke repository publik.

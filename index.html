@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parkwise — Layar Gerbang Masuk</title>
+<style>
+:root{
+  --bg:#f2f5fb;--sf:#ffffff;--ink:#131b2e;--mut:#5b6782;--ln:#dce3f0;
+  --acc:#2546e6;--accS:#e8ecff;
+  --gr:#0d7a56;--grS:#d9f5ea;--grB:#52c59a;
+  --rd:#be2e44;--rdS:#ffe3e8;--rdB:#f298a7;
+  --or:#8f5a00;--orS:#fff1cf;--orB:#eab952;
+  --fa:#e5e8f0;--faB:#9aa3b8;
+  --road:#e3e8f4;--lane:#b5c0d6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 14px 36px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:900;font-size:21px}
+.brand b{font-size:18px;display:block}.brand small{color:var(--mut);font-size:12px}
+.h-right{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:700}
+.tag.ok{border-color:var(--grB);background:var(--grS);color:var(--gr)}
+.tag.err{border-color:var(--rdB);background:var(--rdS);color:var(--rd)}
+
+.grid{display:grid;gap:14px}
+@media(min-width:940px){.grid{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);align-items:start}}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:16px;box-shadow:0 10px 26px -18px rgba(19,27,46,.22)}
+
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lbl-sm{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin-right:2px}
+.chip{border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;min-height:38px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+
+.zs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.zp{font-size:12px;background:var(--grS);color:var(--gr);border-radius:999px;padding:4px 10px;font-weight:700}
+.zp.full{background:var(--rdS);color:var(--rd)}
+.zp.closed{background:var(--fa);color:var(--mut)}
+
+.scroll{overflow-x:auto;border:1.5px solid var(--ln);border-radius:14px;background:var(--bg)}
+svg{display:block;width:100%;min-width:560px;height:auto}
+.road{fill:var(--road)}.ctr{stroke:var(--lane);stroke-width:2;stroke-dasharray:7 8;fill:none}
+.tx{fill:var(--mut);font-size:10px;font-weight:800;letter-spacing:1.5px;text-anchor:middle}
+.gt{fill:var(--mut);font-size:9px;font-weight:800;text-anchor:middle}
+.bld{fill:var(--accS);stroke:var(--acc)}.bld.on{fill:var(--acc)}.bt{fill:var(--ink);font-size:11px;font-weight:700;text-anchor:middle}.bld.on+.bt{fill:#fff}
+
+.slot{cursor:pointer;outline:none}
+.slot rect{stroke-width:1.6;transition:.15s}
+.slot .id{font-size:11px;font-weight:800;text-anchor:middle;pointer-events:none}
+.slot .ic{font-size:8px;text-anchor:middle;pointer-events:none}
+.slot.free rect{fill:var(--grS);stroke:var(--grB)}.slot.free .id{fill:var(--gr)}
+.slot.occupied rect{fill:var(--rdS);stroke:var(--rdB)}.slot.occupied .id,.slot.occupied .ic{fill:var(--rd)}
+.slot.reserved rect{fill:var(--orS);stroke:var(--orB);stroke-dasharray:2 2}.slot.reserved .id,.slot.reserved .ic{fill:var(--or)}
+.slot.fault rect{fill:var(--fa);stroke:var(--faB);stroke-dasharray:4 3}.slot.fault .id,.slot.fault .ic{fill:var(--mut)}
+.slot.real rect{stroke-width:3}
+.slot.sel rect{fill:var(--acc);stroke:var(--acc);stroke-width:3.2}.slot.sel .id,.slot.sel .ic{fill:#fff}
+.slot.dim{opacity:.26}
+.pv{fill:none;stroke:var(--acc);stroke-width:3.5;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round}
+.cl{fill:var(--rd);opacity:.22}
+
+.leg{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid;vertical-align:-2px;margin-right:5px}
+
+.side h2{margin:0 0 4px;font-size:18px}
+.muted{color:var(--mut);font-size:13px;margin:0 0 12px}
+.pick-box{background:var(--bg);border:1.5px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:12px}
+.pick-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pick-code{font-size:34px;font-weight:900;color:var(--acc);line-height:1.05}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.kpi{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:7px 8px}
+.kpi small{display:block;font-size:10px;color:var(--mut);font-weight:700}
+.kpi b{font-size:14px}
+.steps{margin:10px 0 0;padding-left:18px;font-size:12.5px;display:grid;gap:5px}
+
+.btn-enter{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;background:var(--acc);color:#fff;min-height:48px}
+.btn-enter:disabled{opacity:.45;cursor:not-allowed}
+
+.sim{margin-top:14px}
+.sim summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--mut)}
+.sim .tsec{margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)}
+.sim .row{margin-top:6px}
+.sim input{flex:1;min-width:140px;padding:7px 10px;border:1.5px solid var(--ln);border-radius:10px;font:inherit;font-size:13px}
+
+/* Modal Tiket Gerbang Hitam-Putih Klasik */
+.tk-bg{position:fixed;inset:0;background:rgba(10,12,18,.78);display:grid;place-items:center;padding:14px;z-index:30}
+.tk-bg[hidden]{display:none}
+.tk-card{background:#ffffff;color:#111111;border:2.5px solid #111111;border-radius:16px;max-width:480px;width:100%;padding:16px;max-height:94vh;overflow:auto}
+.tk-top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px dashed #111111;padding-bottom:10px;margin-bottom:12px}
+.tk-top b{font-size:16px;letter-spacing:.5px}
+.tk-x{border:1.5px solid #111111;background:#ffffff;color:#111111;border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.tk-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tk-box{border:1.5px solid #111111;border-radius:10px;padding:8px 9px;background:#ffffff}
+.tk-box small{display:block;font-size:9.5px;text-transform:uppercase;color:#444444;font-weight:700}
+.tk-box b{font-size:14px;font-weight:900;color:#111111}
+.tk-steps{border:1.5px solid #111111;border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#ffffff}
+.tk-steps small{display:block;font-size:10px;text-transform:uppercase;color:#444444;font-weight:700;margin-bottom:4px}
+.tk-steps ol{margin:0;padding-left:18px;font-size:12.5px;display:grid;gap:4px;color:#111111}
+.barcodes{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+.bc-item{border:1.5px solid #111111;border-radius:10px;padding:10px 8px;text-align:center;background:#ffffff}
+.bc-item small{display:block;font-size:10px;font-weight:800;text-transform:uppercase;margin-bottom:6px;color:#111111}
+.bc-item canvas{display:block;margin:0 auto 6px;border:1px solid #111111;image-rendering:pixelated}
+.bc-item span{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;word-break:break-all;color:#222222}
+.tk-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tk-links a,.tk-links button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1.5px solid #111111;border-radius:8px;padding:7px 8px;font:inherit;font-size:11.5px;font-weight:800;text-decoration:none;background:#f4f4f4;color:#111111;cursor:pointer}
+.tk-warn{margin-top:8px;padding:7px 9px;border:1px dashed #111111;border-radius:8px;font-size:11px;color:#222222;text-align:left;background:#fafafa}
+.tk-warn[hidden]{display:none}
+.tk-act{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px}
+.tk-act button{border:1.5px solid #111111;border-radius:10px;padding:10px 8px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#ffffff;color:#111111}
+.tk-act button.pri{background:#111111;color:#ffffff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <b>Parkwise — Layar Gerbang Masuk</b>
+        <small>Pilih slot parkir, pintu tujuan &amp; preferensi lalu tekan Enter untuk cetak tiket</small>
+      </div>
+    </div>
+    <div class="h-right">
+      <span class="tag" id="espTag">ESP32: Mode Simulasi</span>
+      <button class="chip" id="autoPickBtn">✨ Pilih Terbaik Otomatis</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="bar">
+        <div class="row" id="typeFilter">
+          <span class="lbl-sm">Jenis:</span>
+          <button class="chip on" data-need="all">Semua</button>
+          <button class="chip" data-need="ev">⚡ EV</button>
+          <button class="chip" data-need="priority">♿ Prioritas</button>
+          <button class="chip" data-need="standard">Reguler</button>
+        </div>
+        <div class="row" id="doorPick">
+          <span class="lbl-sm">Pintu Tujuan:</span>
+          <button class="chip" data-door="A">Pintu A</button>
+          <button class="chip on" data-door="B">Pintu B</button>
+          <button class="chip" data-door="C">Pintu C</button>
+        </div>
+      </div>
+
+      <div class="bar" style="margin-bottom:8px">
+        <div class="row" id="prefPick">
+          <span class="lbl-sm">Preferensi:</span>
+          <button class="chip on" data-pref="fast">⚡ Cepat Parkir</button>
+          <button class="chip" data-pref="door">🚪 Dekat Pintu</button>
+        </div>
+        <span style="font-size:11.5px;color:var(--mut)">Sensor fisik: <b>A1–A4</b> • Simulasi: 26 slot</span>
+      </div>
+
+      <div class="zs" id="zoneStats"></div>
+
+      <div class="scroll">
+        <svg id="map" viewBox="0 0 600 350" role="group" aria-label="Denah parkir gerbang masuk 30 slot">
+          <rect class="road" x="8" y="288" width="584" height="44" rx="8"/>
+          <rect class="road" x="82" y="68" width="56" height="222"/>
+          <rect class="road" x="272" y="68" width="56" height="222"/>
+          <rect class="road" x="462" y="68" width="56" height="222"/>
+          <path class="ctr" d="M20 310H580M110 76V286M300 76V286M490 76V286"/>
+          <rect class="bld" id="dA" x="50" y="6" width="120" height="30" rx="8"/><text class="bt" x="110" y="26">🚪 Pintu A</text>
+          <rect class="bld on" id="dB" x="240" y="6" width="120" height="30" rx="8"/><text class="bt" x="300" y="26">🚪 Pintu B</text>
+          <rect class="bld" id="dC" x="430" y="6" width="120" height="30" rx="8"/><text class="bt" x="490" y="26">🚪 Pintu C</text>
+          <text class="tx" x="110" y="60">ZONA A</text>
+          <text class="tx" x="300" y="60">ZONA B</text>
+          <text class="tx" x="490" y="60">ZONA C</text>
+          <text class="gt" x="34" y="314">MASUK ▸</text>
+          <text class="gt" x="562" y="314">KELUAR ▸</text>
+          <g id="slots"></g>
+          <rect id="clZone" class="cl" y="68" width="56" height="222" display="none"/>
+          <path class="pv" id="pvLine"/>
+        </svg>
+      </div>
+
+      <div class="leg">
+        <span><i style="background:var(--grS);border-color:var(--grB)"></i>Kosong</span>
+        <span><i style="background:var(--rdS);border-color:var(--rdB)"></i>Terisi ✕</span>
+        <span><i style="background:var(--orS);border-color:var(--orB)"></i>Dipesan ⏱</span>
+        <span><i style="background:var(--fa);border-color:var(--faB)"></i>Bermasalah !</span>
+        <span>⚡ Mobil Listrik</span>
+        <span>♿ Prioritas / Disabilitas</span>
+      </div>
+    </section>
+
+    <aside class="card side">
+      <h2>Slot Dipilih di Gerbang</h2>
+      <p class="muted">Ketuk slot kosong pada denah (atau pilih terbaik otomatis), lalu tekan tombol <b>Enter</b> untuk menerbitkan tiket.</p>
+
+      <div class="pick-box" id="pickBox"></div>
+
+      <button class="btn-enter" id="enterBtn" disabled>Enter — Cetak Tiket Parkir</button>
+
+      <details class="sim">
+        <summary>⚙️ Pengaturan ESP32, URL HP &amp; Uji Skenario</summary>
+        <div class="tsec">
+          <div class="lbl-sm">Koneksi ESP32 (/status)</div>
+          <div class="row">
+            <input id="ipInp" placeholder="contoh 192.168.1.10" autocomplete="off">
+            <button class="chip" id="ipBtn">Hubungkan</button>
+          </div>
+          <small id="espMsg" style="display:block;color:var(--mut);font-size:11.5px;margin-top:4px">Belum terhubung ke ESP32.</small>
+        </div>
+        <div class="tsec">
+          <div class="lbl-sm">URL Dasar Halaman Navigasi HP (Opsional)</div>
+          <div class="row">
+            <input id="navBaseInp" placeholder="otomatis mengikuti lokasi file / hosting" autocomplete="off">
+          </div>
+          <small style="display:block;color:var(--mut);font-size:11.5px;margin-top:4px">Kosongkan jika <code>index.html</code> dan <code>hp_navigasi.html</code> berada di folder/hosting yang sama.</small>
+        </div>
+        <div class="tsec">
+          <div class="lbl-sm">Skenario &amp; Jalur</div>
+          <div class="row">
+            <button class="chip" data-sc="normal">Normal</button>
+            <button class="chip" data-sc="evBusy">EV Sebagian Terisi</button>
+            <button class="chip" data-sc="full">Hampir Penuh</button>
+            <button class="chip" id="closeLaneBtn">🚧 Tutup Lorong A</button>
+          </div>
+        </div>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<!-- Modal Tiket Gerbang Hitam-Putih Klasik -->
+<div class="tk-bg" id="tkModal" hidden role="dialog" aria-modal="true" aria-labelledby="tkHeading">
+  <div class="tk-card">
+    <div class="tk-top">
+      <b id="tkHeading">PARKWISE • TIKET GERBANG</b>
+      <button class="tk-x" id="tkClose">Tutup ✕</button>
+    </div>
+
+    <div class="tk-meta">
+      <div class="tk-box">
+        <small>Kode Parkir</small>
+        <b id="tkCode">-</b>
+      </div>
+      <div class="tk-box">
+        <small>Slot &amp; Pintu</small>
+        <b id="tkSlot">-</b>
+      </div>
+      <div class="tk-box">
+        <small>Kategori</small>
+        <b id="tkCat">-</b>
+      </div>
+    </div>
+
+    <div class="tk-steps">
+      <small>Langkah Menuju Slot Terpilih</small>
+      <ol id="tkSteps"></ol>
+    </div>
+
+    <div class="barcodes">
+      <div class="bc-item">
+        <small>Scan QR Code untuk Navigasi HP &amp; Suara</small>
+        <canvas id="qrWeb" width="180" height="180"></canvas>
+        <span id="lblWeb"></span>
+        <div class="tk-links">
+          <a id="openHpLink" href="#" target="_blank" rel="noopener">📱 Buka Navigasi HP</a>
+          <button type="button" id="copyLinkBtn">📋 Salin Link Tiket</button>
+        </div>
+        <div class="tk-warn" id="fileProtoWarn" hidden>
+          <b>Catatan uji lokal (file://):</b> Kamera HP hanya bisa membuka QR jika file ini dijalankan lewat web server lokal (mis. Live Server / <code>python -m http.server</code>) atau sudah di-hosting. Untuk uji di laptop ini, klik <b>Buka Navigasi HP</b> di atas.
+        </div>
+      </div>
+    </div>
+
+    <div class="tk-act">
+      <button id="tkSavePng">💾 PNG</button>
+      <button id="tkPrint">🖨️ Cetak</button>
+      <button class="pri" id="tkDone">Selesai (Pesan Slot)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const LANES={A:110,B:300,C:490},ROAD=310,GATE={x:56,y:310},SW=40,SH=30,M=0.12;
+const EVS=['C1','C2','C3','C4'],PRS=['A1','B9','B10'],PHYS=['A1','A2','A3','A4'];
+const TYPE_LBL={standard:'Reguler',ev:'Mobil Listrik (EV)',priority:'Prioritas / Disabilitas'};
+const ICON={ev:'⚡',priority:'♿'};
+const ST_LBL={free:'Kosong',occupied:'Terisi',reserved:'Dipesan',fault:'Bermasalah'};
+const GLY={occupied:'✕',reserved:'⏱',fault:'!'};
+const STORAGE_KEY='parkwise_active_ticket';
+
+const slots=[],byId={};
+let need='all',doorZone='B',pref='fast',closedZone=null,sel=null,espIP='',espTimer=null,ticketCounter=101;
+let realSet=new Set(),lastTicketId=null,failStreak=0,currentHpUrl='';
+
+let svgSlots='';
+['A','B','C'].forEach(z=>{
+  const c=LANES[z];
+  for(let r=0;r<5;r++){
+    for(let k=0;k<2;k++){
+      const n=2*r+k+1,id=z+n;
+      const x=k?c+32:c-72,y=80+(4-r)*38;
+      const type=EVS.includes(id)?'ev':PRS.includes(id)?'priority':'standard';
+      const s={id,z,n,r,k,x,y,cx:x+SW/2,cy:y+SH/2,type,status:'free'};
+      slots.push(s);byId[id]=s;
+      svgSlots+=`<g class="slot free" data-id="${id}" tabindex="0" role="button"><rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6"/><text class="id" x="${s.cx}" y="${s.cy+4}">${id}</text><text class="ic" x="${x+33}" y="${y+10}">${ICON[type]||''}</text></g>`;
+    }
+  }
+});
+$('slots').innerHTML=svgSlots;
+slots.forEach(s=>s.el=$('slots').querySelector(`[data-id="${s.id}"]`));
+
+function doorPt(){return{x:LANES[doorZone],y:38};}
+
+function turnDir(p0, p1, p2){
+  const v1x=p1.x-p0.x, v1y=p1.y-p0.y;
+  const v2x=p2.x-p1.x, v2y=p2.y-p1.y;
+  const cross=v1x*v2y - v1y*v2x;
+  return cross < 0 ? 'kiri' : 'kanan';
+}
+
+function buildRoute(s){
+  const L=LANES[s.z];
+  const pts=[GATE,{x:L,y:ROAD},{x:L,y:s.cy},{x:s.cx,y:s.cy}];
+  const distM=Math.round((Math.abs(L-GATE.x)+Math.abs(ROAD-s.cy)+Math.abs(s.cx-L))*M);
+  const dp=doorPt();
+  const walkM=Math.round((Math.abs(s.cx-dp.x)+Math.abs(s.cy-dp.y))*M);
+  const score=pref==='door'?(0.5*distM+walkM):(distM+0.3*walkM);
+  const dirMasuk=turnDir(pts[0], pts[1], pts[2]);
+  const dirSlot=turnDir(pts[1], pts[2], pts[3]);
+  const steps=[
+    `Masuk gerbang utama dan ikuti jalur menuju Lorong Zona ${s.z}.`,
+    `Belok ${dirMasuk} masuk ke Lorong Zona ${s.z} (${Math.round(Math.abs(ROAD-s.cy)*M)} m).`,
+    `Belok ${dirSlot} menuju slot ${s.id} (Zona ${s.z}, sisi ${s.k?'kanan':'kiri'}), lalu jalan ±${walkM} m ke Pintu ${doorZone}.`
+  ];
+  return{pts,steps,distM,walkM,score};
+}
+
+function bestCandidate(){
+  const cands=slots.filter(s=>s.status==='free'&&s.z!==closedZone&&(need==='all'||s.type===need));
+  if(!cands.length)return null;
+  cands.sort((a,b)=>buildRoute(a).score-buildRoute(b).score);
+  return cands[0];
+}
+
+/* === Generator QR Code Standar ISO-18004 (Byte Mode, ECC Level L, Versi 1..10) === */
+const QR_GF_EXP=new Uint8Array(512),QR_GF_LOG=new Uint8Array(256);
+(()=>{
+  let x=1;
+  for(let i=0;i<255;i++){
+    QR_GF_EXP[i]=x;QR_GF_LOG[x]=i;
+    x<<=1;if(x&0x100)x^=0x11d;
+  }
+  for(let i=255;i<512;i++)QR_GF_EXP[i]=QR_GF_EXP[i-255];
+})();
+function qrGfMul(a,b){return(a===0||b===0)?0:QR_GF_EXP[QR_GF_LOG[a]+QR_GF_LOG[b]];}
+function qrRsEncode(data,ecLen){
+  let poly=[1];
+  for(let i=0;i<ecLen;i++){
+    const nxt=new Array(poly.length+1).fill(0);
+    for(let j=0;j<poly.length;j++){
+      nxt[j]^=poly[j];
+      nxt[j+1]^=qrGfMul(poly[j],QR_GF_EXP[i]);
+    }
+    poly=nxt;
+  }
+  const res=data.concat(new Array(ecLen).fill(0));
+  for(let i=0;i<data.length;i++){
+    const coef=res[i];
+    if(coef!==0){
+      for(let j=1;j<poly.length;j++)res[i+j]^=qrGfMul(poly[j],coef);
+    }
+  }
+  return res.slice(data.length);
+}
+const QR_SPECS_L={
+  1:[26,7,1,19,0,0,[]],
+  2:[44,10,1,34,0,0,[6,18]],
+  3:[70,15,1,55,0,0,[6,22]],
+  4:[100,20,1,80,0,0,[6,26]],
+  5:[134,26,1,108,0,0,[6,30]],
+  6:[172,18,2,68,0,0,[6,34]],
+  7:[196,20,2,78,0,0,[6,22,38]],
+  8:[242,24,2,97,0,0,[6,24,42]],
+  9:[292,30,2,116,0,0,[6,26,46]],
+  10:[346,18,2,68,2,69,[6,28,50]]
+};
+const QR_FMT_L=[0x77c4,0x72f3,0x7daa,0x789d,0x662f,0x6318,0x6c41,0x6976];
+const QR_VER_INFO={7:0x07c94,8:0x085bc,9:0x09a99,10:0x0a4d3};
+
+function createQrMatrix(text){
+  const raw=Array.from(new TextEncoder().encode(text));
+  let ver=0;
+  for(let v=1;v<=10;v++){
+    const[, ,b1,d1,b2,d2]=QR_SPECS_L[v];
+    const cap=b1*d1+b2*d2-(v<10?2:3);
+    if(raw.length<=cap){ver=v;break;}
+  }
+  if(!ver)return null;
+  const[,ecCw,b1,d1,b2,d2,aligns]=QR_SPECS_L[ver];
+  const dataCwTotal=b1*d1+b2*d2;
+  const bits=[];
+  const pushBits=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>i)&1);};
+  pushBits(0b0100,4);
+  pushBits(raw.length,ver<10?8:16);
+  raw.forEach(b=>pushBits(b,8));
+  pushBits(0,Math.min(4,dataCwTotal*8-bits.length));
+  while(bits.length%8!==0)bits.push(0);
+  const codewords=[];
+  for(let i=0;i<bits.length;i+=8){
+    let v=0;
+    for(let j=0;j<8;j++)v=(v<<1)|bits[i+j];
+    codewords.push(v);
+  }
+  const pads=[0xEC,0x11];
+  for(let p=0;codewords.length<dataCwTotal;p++)codewords.push(pads[p%2]);
+
+  const blocksData=[],blocksEc=[];
+  let off=0;
+  for(let i=0;i<b1;i++){
+    const blk=codewords.slice(off,off+d1);off+=d1;
+    blocksData.push(blk);blocksEc.push(qrRsEncode(blk,ecCw));
+  }
+  for(let i=0;i<b2;i++){
+    const blk=codewords.slice(off,off+d2);off+=d2;
+    blocksData.push(blk);blocksEc.push(qrRsEncode(blk,ecCw));
+  }
+  const finalCw=[];
+  const maxD=Math.max(d1,d2);
+  for(let i=0;i<maxD;i++)blocksData.forEach(b=>{if(i<b.length)finalCw.push(b[i]);});
+  for(let i=0;i<ecCw;i++)blocksEc.forEach(e=>finalCw.push(e[i]));
+
+  const size=ver*4+17;
+  const mat=Array.from({length:size},()=>new Array(size).fill(0));
+  const func=Array.from({length:size},()=>new Array(size).fill(false));
+  const setFunc=(r,c,val)=>{mat[r][c]=val?1:0;func[r][c]=true;};
+
+  [[0,0],[0,size-7],[size-7,0]].forEach(([fr,fc])=>{
+    for(let r=-1;r<=7;r++)for(let c=-1;c<=7;c++){
+      const rr=fr+r,cc=fc+c;
+      if(rr>=0&&rr<size&&cc>=0&&cc<size){
+        const inOut=r>=0&&r<=6&&c>=0&&c<=6;
+        const inIn=r>=2&&r<=4&&c>=2&&c<=4;
+        const onB=r===0||r===6||c===0||c===6;
+        setFunc(rr,cc,inOut&&(onB||inIn));
+      }
+    }
+  });
+  aligns.forEach(r=>aligns.forEach(c=>{
+    if(func[r][c])return;
+    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+      setFunc(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1);
+    }
+  }));
+  for(let i=8;i<size-8;i++){
+    if(!func[6][i])setFunc(6,i,i%2===0);
+    if(!func[i][6])setFunc(i,6,i%2===0);
+  }
+  setFunc(size-8,8,true);
+  for(let i=0;i<9;i++){
+    if(!func[8][i])setFunc(8,i,false);
+    if(!func[i][8])setFunc(i,8,false);
+  }
+  for(let i=0;i<8;i++){
+    if(!func[8][size-1-i])setFunc(8,size-1-i,false);
+    if(!func[size-1-i][8])setFunc(size-1-i,8,false);
+  }
+  if(ver>=7){
+    for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+      setFunc(i,size-11+j,false);setFunc(size-11+j,i,false);
+    }
+  }
+
+  const allBits=[];
+  finalCw.forEach(cw=>{for(let i=7;i>=0;i--)allBits.push((cw>>i)&1);});
+  let bitIdx=0,upward=true,col=size-1;
+  while(col>0){
+    if(col===6)col--;
+    for(let step=0;step<size;step++){
+      const r=upward?(size-1-step):step;
+      for(let dc=0;dc>=-1;dc--){
+        const c=col+dc;
+        if(!func[r][c]){
+          mat[r][c]=bitIdx<allBits.length?allBits[bitIdx++]:0;
+        }
+      }
+    }
+    upward=!upward;col-=2;
+  }
+
+  let bestG=null,bestP=1e9;
+  for(let m=0;m<8;m++){
+    const g=mat.map(row=>row.slice());
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+      if(func[r][c])continue;
+      let cond=false;
+      if(m===0)cond=(r+c)%2===0;
+      else if(m===1)cond=r%2===0;
+      else if(m===2)cond=c%3===0;
+      else if(m===3)cond=(r+c)%3===0;
+      else if(m===4)cond=(Math.floor(r/2)+Math.floor(c/3))%2===0;
+      else if(m===5)cond=((r*c)%2+(r*c)%3)===0;
+      else if(m===6)cond=(((r*c)%2+(r*c)%3)%2)===0;
+      else if(m===7)cond=(((r+c)%2+(r*c)%3)%2)===0;
+      if(cond)g[r][c]^=1;
+    }
+    const fbits=QR_FMT_L[m];
+    for(let i=0;i<6;i++){
+      const b=(fbits>>(14-i))&1;
+      g[8][i]=b;g[size-1-i][8]=b;
+    }
+    g[8][7]=(fbits>>8)&1;g[size-7][8]=(fbits>>8)&1;
+    g[8][8]=(fbits>>7)&1;g[8][size-8]=(fbits>>7)&1;
+    g[7][8]=(fbits>>6)&1;g[8][size-7]=(fbits>>6)&1;
+    for(let i=9;i<15;i++){
+      const b=(fbits>>(14-i))&1;
+      g[14-i][8]=b;g[8][size-15+i]=b;
+    }
+    if(ver>=7){
+      const vbits=QR_VER_INFO[ver];
+      for(let i=0;i<18;i++){
+        const b=(vbits>>i)&1;
+        g[Math.floor(i/3)][size-11+(i%3)]=b;
+        g[size-11+(i%3)][Math.floor(i/3)]=b;
+      }
+    }
+    let score=0;
+    for(let r=0;r<size;r++){
+      let run=1;
+      for(let c=1;c<size;c++){
+        if(g[r][c]===g[r][c-1]){run++;if(run===5)score+=3;else if(run>5)score+=1;}
+        else run=1;
+      }
+    }
+    for(let c=0;c<size;c++){
+      let run=1;
+      for(let r=1;r<size;r++){
+        if(g[r][c]===g[r-1][c]){run++;if(run===5)score+=3;else if(run>5)score+=1;}
+        else run=1;
+      }
+    }
+    for(let r=0;r<size-1;r++)for(let c=0;c<size-1;c++){
+      const s=g[r][c]+g[r][c+1]+g[r+1][c]+g[r+1][c+1];
+      if(s===0||s===4)score+=3;
+    }
+    if(score<bestP){bestP=score;bestG=g;}
+  }
+  return bestG;
+}
+
+function drawQrCode(canvasId, text){
+  const cv=$(canvasId),ctx=cv.getContext('2d');
+  const qr=createQrMatrix(text);
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(0,0,cv.width,cv.height);
+  if(!qr)return;
+  const quiet=4;
+  const total=qr.length+quiet*2;
+  const scale=Math.max(2,Math.floor(cv.width/total));
+  const actualPx=total*scale;
+  cv.width=actualPx;
+  cv.height=actualPx;
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(0,0,actualPx,actualPx);
+  ctx.fillStyle='#111111';
+  for(let r=0;r<qr.length;r++){
+    for(let c=0;c<qr.length;c++){
+      if(qr[r][c])ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+    }
+  }
+}
+
+function saveActiveTicket(payload){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
+  }catch(_){}
+}
+
+function render(){
+  if(sel&&(sel.status!=='free'||sel.z===closedZone||(need!=='all'&&sel.type!==need)))sel=null;
+
+  ['A','B','C'].forEach(z=>$('d'+z).setAttribute('class','bld'+(doorZone===z?' on':'')));
+  $('clZone').setAttribute('display',closedZone?'':'none');
+  if(closedZone)$('clZone').setAttribute('x',LANES[closedZone]-28);
+  $('closeLaneBtn').textContent=closedZone?`🚧 Buka Lorong ${closedZone}`:'🚧 Tutup Lorong A';
+
+  slots.forEach(s=>{
+    const dim=(need!=='all'&&s.type!==need)||s.z===closedZone;
+    const isSel=s===sel;
+    const ic=s.status==='free'?(ICON[s.type]||''):GLY[s.status];
+    s.el.setAttribute('class',`slot ${s.status}${isSel?' sel':''}${realSet.has(s.id)?' real':''}${dim?' dim':''}`);
+    s.el.querySelector('.ic').textContent=ic;
+    s.el.setAttribute('aria-label',`Slot ${s.id}, ${ST_LBL[s.status]}, ${TYPE_LBL[s.type]}`);
+  });
+
+  $('zoneStats').innerHTML=['A','B','C'].map(z=>{
+    if(z===closedZone)return`<span class="zp closed">Zona ${z}: <b>Ditutup</b></span>`;
+    const cnt=slots.filter(s=>s.z===z&&s.status==='free'&&(need==='all'||s.type===need)).length;
+    return`<span class="zp${cnt?'':' full'}">Zona ${z}: <b>${cnt}</b> tersedia</span>`;
+  }).join('');
+
+  if(!sel){
+    $('pickBox').innerHTML='<div class="muted" style="margin:0">Belum ada slot kosong yang dipilih. Ketuk slot hijau pada denah atau klik <b>Pilih Terbaik Otomatis</b>.</div>';
+    $('enterBtn').disabled=true;
+    $('pvLine').setAttribute('d','');
+    return;
+  }
+
+  const rt=buildRoute(sel);
+  $('pvLine').setAttribute('d','M'+rt.pts.map(p=>`${p.x} ${p.y}`).join('L'));
+  $('pickBox').innerHTML=`
+    <div class="pick-top">
+      <div class="pick-code">${sel.id}</div>
+      <span style="font-size:12px;font-weight:800;color:var(--mut)">${TYPE_LBL[sel.type]}</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>Pintu Tujuan</small><b>Pintu ${doorZone}</b></div>
+      <div class="kpi"><small>Jarak Jalur</small><b>${rt.distM} m</b></div>
+      <div class="kpi"><small>Jalan ke Pintu</small><b>${rt.walkM} m</b></div>
+    </div>
+    <ol class="steps">${rt.steps.map(st=>`<li>${st}</li>`).join('')}</ol>
+  `;
+  $('enterBtn').disabled=false;
+}
+
+function buildHpNavigationUrl(targetSlot, code){
+  const customBase=$('navBaseInp').value.trim();
+  let targetBase='';
+  if(customBase){
+    targetBase=customBase.endsWith('.html')?customBase:(customBase.replace(/\/+$/,'')+'/hp_navigasi.html');
+  }else{
+    const baseDir=location.href.includes('/')?location.href.slice(0,location.href.lastIndexOf('/')+1):'';
+    targetBase=`${baseDir}hp_navigasi.html`;
+  }
+  const q=new URLSearchParams({
+    slot:targetSlot.id,
+    code:code,
+    door:doorZone,
+    cat:targetSlot.type
+  });
+  if(espIP)q.set('esp',espIP);
+  return`${targetBase}?${q.toString()}`;
+}
+
+async function openTicketForSlot(targetSlot, customNum){
+  if(!targetSlot||targetSlot.status!=='free'||targetSlot.z===closedZone)return;
+  if(window.parkwiseIssuing)return;
+  window.parkwiseIssuing=true;
+  const enter=$('enterBtn');
+  if(enter)enter.disabled=true;
+  sel=targetSlot;
+  try{
+    const response=await fetch('/api/create-ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:targetSlot.id,door:doorZone,category:targetSlot.type})});
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||'Tiket gagal dibuat.');
+    const code=result.code;
+    const hpTarget=result.navigationUrl;
+    currentHpUrl=hpTarget;
+    saveActiveTicket({code,slot:targetSlot.id,door:doorZone,cat:targetSlot.type,esp:espIP||'',issuedAt:Date.now(),token:result.token});
+    const rt=buildRoute(targetSlot);
+    $('tkCode').textContent=code;
+    $('tkSlot').textContent=`${targetSlot.id} → Pintu ${doorZone}`;
+    $('tkCat').textContent=targetSlot.type==='ev'?'EV':targetSlot.type==='priority'?'Prioritas':'Reguler';
+    $('tkSteps').innerHTML=rt.steps.map(st=>`<li>${st}</li>`).join('');
+    $('lblWeb').textContent=hpTarget;
+    $('openHpLink').href=hpTarget;
+    $('fileProtoWarn').hidden=true;
+    drawQrCode('qrWeb',hpTarget);
+    $('tkModal').hidden=false;
+    targetSlot.status='reserved';
+    render();
+  }catch(err){
+    alert(`Tidak dapat membuat tiket: ${err.message}. Pastikan Supabase sudah dikonfigurasi di Vercel.`);
+  }finally{
+    window.parkwiseIssuing=false;
+    if(enter)enter.disabled=!sel||sel.status!=='free';
+  }
+}
+
+function applyScenario(sc){
+  sel=null;
+  slots.forEach((s,idx)=>{
+    if(realSet.has(s.id))return;
+    s.status='free';
+    if(sc==='evBusy'&&EVS.includes(s.id)&&s.id!=='C4')s.status='occupied';
+    if(sc==='full'&&idx%4!==0)s.status='occupied';
+  });
+  if(sc==='normal'){
+    ['A2','A5','B3','B7','C5'].forEach(id=>{if(byId[id]&&!realSet.has(id))byId[id].status='occupied';});
+  }
+  const best=bestCandidate();
+  if(best)sel=best;
+  render();
+}
+
+$('typeFilter').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-need]');
+  if(!b)return;
+  need=b.dataset.need;
+  document.querySelectorAll('#typeFilter .chip').forEach(c=>c.classList.toggle('on',c===b));
+  const best=bestCandidate();
+  if(best)sel=best;
+  render();
+});
+
+$('doorPick').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-door]');
+  if(!b)return;
+  doorZone=b.dataset.door;
+  document.querySelectorAll('#doorPick .chip').forEach(c=>c.classList.toggle('on',c===b));
+  const best=bestCandidate();
+  if(best)sel=best;
+  render();
+});
+
+$('prefPick').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-pref]');
+  if(!b)return;
+  pref=b.dataset.pref;
+  document.querySelectorAll('#prefPick .chip').forEach(c=>c.classList.toggle('on',c===b));
+  const best=bestCandidate();
+  if(best)sel=best;
+  render();
+});
+
+$('autoPickBtn').addEventListener('click',()=>{
+  const best=bestCandidate();
+  if(!best){alert('Tidak ada slot kosong sesuai filter saat ini.');return;}
+  sel=best;
+  render();
+});
+
+$('map').addEventListener('click',e=>{
+  const g=e.target.closest('.slot');
+  if(!g)return;
+  const s=byId[g.dataset.id];
+  if(s.z===closedZone){alert(`Lorong Zona ${s.z} sedang ditutup.`);return;}
+  if(s.status!=='free'){alert(`Slot ${s.id} sedang ${ST_LBL[s.status].toLowerCase()}.`);return;}
+  if(need!=='all'&&s.type!==need){alert(`Slot ${s.id} adalah kategori ${TYPE_LBL[s.type]}.`);return;}
+  sel=s;
+  render();
+});
+
+$('enterBtn').addEventListener('click',()=>openTicketForSlot(sel));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&$('tkModal').hidden&&sel&&sel.status==='free'){
+    e.preventDefault();
+    openTicketForSlot(sel);
+  }
+});
+
+$('copyLinkBtn').addEventListener('click',async()=>{
+  if(!currentHpUrl)return;
+  try{
+    await navigator.clipboard.writeText(currentHpUrl);
+    $('copyLinkBtn').textContent='✅ Tersalin';
+    setTimeout(()=>{$('copyLinkBtn').textContent='📋 Salin Link Tiket';},1600);
+  }catch(_){
+    prompt('Salin link tiket berikut:',currentHpUrl);
+  }
+});
+
+$('tkClose').addEventListener('click',()=>{$('tkModal').hidden=true;});
+$('tkPrint').addEventListener('click',()=>window.print());
+$('tkSavePng').addEventListener('click',()=>{
+  const cv=$('qrWeb');
+  const a=document.createElement('a');
+  a.download=`${$('tkCode').textContent}-qr-navigasi.png`;
+  a.href=cv.toDataURL('image/png');
+  a.click();
+});
+$('tkDone').addEventListener('click',()=>{
+  if(sel)sel.status='reserved';
+  const nextBest=bestCandidate();
+  sel=nextBest||null;
+  $('tkModal').hidden=true;
+  render();
+});
+
+$('closeLaneBtn').addEventListener('click',()=>{
+  closedZone=closedZone?null:'A';
+  const best=bestCandidate();
+  if(best)sel=best;
+  render();
+});
+
+document.querySelectorAll('[data-sc]').forEach(b=>b.addEventListener('click',()=>applyScenario(b.dataset.sc)));
+
+async function pollEsp(){
+  clearTimeout(espTimer);
+  if(!espIP)return;
+  const ctrl=new AbortController();
+  const tid=setTimeout(()=>ctrl.abort(),2500);
+  try{
+    const res=await fetch(`http://${espIP}/status`,{cache:'no-store',signal:ctrl.signal});
+    clearTimeout(tid);
+    if(res.ok){
+      const j=await res.json();
+      failStreak=0;
+      const keys=Object.keys(j).filter(k=>byId[k]);
+      realSet=new Set(keys.length?keys:PHYS);
+      keys.forEach(k=>{
+        if(byId[k]&&byId[k].status!=='reserved'){
+          const val=j[k];
+          byId[k].status=(val===null||val==='invalid')?'fault':(val?'occupied':'free');
+        }
+      });
+      if(typeof j.ticketId==='number'){
+        if(lastTicketId===null)lastTicketId=j.ticketId;
+        else if(j.ticketId>lastTicketId){
+          lastTicketId=j.ticketId;
+          const tSlot=(j.targetSlot&&byId[j.targetSlot]&&byId[j.targetSlot].status==='free')?byId[j.targetSlot]:(sel||bestCandidate());
+          if(tSlot&&$('tkModal').hidden)openTicketForSlot(tSlot,j.ticketId);
+        }
+      }
+      $('espTag').textContent=`ESP32 Terhubung (${espIP})`;
+      $('espTag').className='tag ok';
+      $('espMsg').textContent=`Sensor aktif: ${[...realSet].join(', ')||'-'}`;
+      render();
+    }
+  }catch(_){
+    clearTimeout(tid);
+    failStreak++;
+    if(failStreak>=2){
+      realSet.forEach(id=>{if(byId[id])byId[id].status='fault';});
+    }
+    $('espTag').textContent=`ESP32 Terputus (${espIP})`;
+    $('espTag').className='tag err';
+    $('espMsg').textContent='Tidak dapat menjangkau /status. Slot sensor ditandai Bermasalah agar tidak dianggap Kosong.';
+    render();
+  }
+  espTimer=setTimeout(pollEsp,1200);
+}
+
+$('ipBtn').addEventListener('click',()=>{
+  const v=$('ipInp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  espIP=v;
+  lastTicketId=null;
+  failStreak=0;
+  realSet=new Set();
+  if(!v){
+    $('espTag').textContent='ESP32: Mode Simulasi';
+    $('espTag').className='tag';
+    $('espMsg').textContent='Mode simulasi aktif.';
+    render();
+    return;
+  }
+  $('espTag').textContent=`Menghubungkan ke ${v}...`;
+  pollEsp();
+});
+
+applyScenario('normal');
+})();
+</script>
+</body>
+</html>

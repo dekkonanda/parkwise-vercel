@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parkwise — Navigasi HP &amp; Suara</title>
+<style>
+:root{
+  --bg:#f2f5fb;--sf:#ffffff;--ink:#131b2e;--mut:#5b6782;--ln:#dce3f0;
+  --acc:#2546e6;--accS:#e8ecff;
+  --gr:#0d7a56;--grS:#d9f5ea;--grB:#52c59a;
+  --rd:#be2e44;--rdS:#ffe3e8;--rdB:#f298a7;
+  --or:#8f5a00;--orS:#fff1cf;--orB:#eab952;
+  --fa:#e5e8f0;--faB:#9aa3b8;
+  --road:#e3e8f4;--lane:#b5c0d6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:12px 12px 36px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:900;font-size:19px}
+.brand b{font-size:16px;display:block}.brand small{color:var(--mut);font-size:11.5px}
+.tag{border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700}
+.tag.ok{border-color:var(--grB);background:var(--grS);color:var(--gr)}
+.tag.err{border-color:var(--rdB);background:var(--rdS);color:var(--rd)}
+
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:14px;box-shadow:0 10px 24px -18px rgba(19,27,46,.22);margin-bottom:12px}
+.ticket-strip{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--accS);border:1px solid #c5d0ff;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.ticket-strip b{font-size:16px;color:var(--acc)}
+.ticket-strip small{display:block;font-size:11.5px;color:var(--mut)}
+.sync-pill{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fff;color:var(--acc);border:1px solid #b8c6ff}
+
+.nav-banner{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;background:var(--bg);border:1.5px solid var(--ln);border-radius:16px;padding:12px;margin-bottom:12px}
+.arrow-badge{width:56px;height:56px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:28px;font-weight:900}
+.nav-title{font-size:17px;font-weight:900;line-height:1.25;margin-bottom:3px}
+.nav-sub{font-size:12.5px;color:var(--mut)}
+
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
+.kpi small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.kpi b{font-size:14.5px}
+
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.btn{border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:12px;padding:11px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;min-height:44px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.voice-on{background:var(--grS);border-color:var(--grB);color:var(--gr)}
+
+.reroute-alert{background:var(--orS);border:1.5px solid var(--orB);color:var(--or);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:12px}
+.reroute-alert[hidden]{display:none}
+.tts-note{font-size:11.5px;color:var(--mut);margin:4px 0 0}
+
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lbl-sm{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.chip{border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:34px}
+
+.scroll{overflow-x:auto;border:1.5px solid var(--ln);border-radius:14px;background:var(--bg)}
+svg{display:block;width:100%;min-width:520px;height:auto}
+.road{fill:var(--road)}.ctr{stroke:var(--lane);stroke-width:2;stroke-dasharray:7 8;fill:none}
+.tx{fill:var(--mut);font-size:10px;font-weight:800;letter-spacing:1.5px;text-anchor:middle}
+.gt{fill:var(--mut);font-size:9px;font-weight:800;text-anchor:middle}
+.bld{fill:var(--accS);stroke:var(--acc)}.bld.on{fill:var(--acc)}.bt{fill:var(--ink);font-size:11px;font-weight:700;text-anchor:middle}.bld.on+.bt{fill:#fff}
+
+.slot rect{stroke-width:1.6}
+.slot .id{font-size:11px;font-weight:800;text-anchor:middle;pointer-events:none}
+.slot .ic{font-size:8px;text-anchor:middle;pointer-events:none}
+.slot.free rect{fill:var(--grS);stroke:var(--grB)}.slot.free .id{fill:var(--gr)}
+.slot.occupied rect{fill:var(--rdS);stroke:var(--rdB)}.slot.occupied .id,.slot.occupied .ic{fill:var(--rd)}
+.slot.reserved rect{fill:var(--orS);stroke:var(--orB);stroke-dasharray:2 2}.slot.reserved .id,.slot.reserved .ic{fill:var(--or)}
+.slot.fault rect{fill:var(--fa);stroke:var(--faB);stroke-dasharray:4 3}.slot.fault .id,.slot.fault .ic{fill:var(--mut)}
+.slot.real rect{stroke-width:3}
+.slot.sel rect{fill:var(--acc);stroke:var(--acc);stroke-width:3.2}.slot.sel .id,.slot.sel .ic{fill:#fff}
+.slot.dim{opacity:.28}
+.pv{fill:none;stroke:var(--acc);stroke-width:3.5;stroke-dasharray:7 6;stroke-linecap:round;stroke-linejoin:round}
+.cl{fill:var(--rd);opacity:.22}
+.car-dot{fill:var(--acc);stroke:#fff;stroke-width:2.5}
+
+.steps{margin:8px 0 0;padding-left:18px;font-size:13px;display:grid;gap:6px}
+.steps li.active{font-weight:800;color:var(--acc)}
+
+details.sim{margin-top:10px}
+details.sim summary{cursor:pointer;font-weight:800;font-size:12.5px;color:var(--mut)}
+.tsec{margin-top:8px;padding-top:8px;border-top:1px solid var(--ln)}
+.tsec input,.tsec select{padding:7px 10px;border:1.5px solid var(--ln);border-radius:10px;font:inherit;font-size:13px;background:#fff}
+.tsec input{flex:1;min-width:120px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <b>Parkwise — Navigasi HP &amp; Suara</b>
+        <small>Panduan rute sesuai tiket gerbang &amp; suara TTS</small>
+      </div>
+    </div>
+    <span class="tag" id="espTag">ESP32: Simulasi</span>
+  </header>
+
+  <section class="card">
+    <div class="ticket-strip">
+      <div>
+        <small>Tiket &amp; Slot Tujuan</small>
+        <b id="ticketInfo">-</b>
+        <div><span class="sync-pill" id="syncSourceBadge">Terhubung dengan Tiket</span></div>
+      </div>
+      <div style="text-align:right">
+        <small>Pintu Tujuan</small>
+        <b id="doorInfo">-</b>
+      </div>
+    </div>
+
+    <div class="reroute-alert" id="rerouteBox" hidden></div>
+
+    <div class="nav-banner">
+      <div class="arrow-badge" id="arrowIcon">↑</div>
+      <div>
+        <div class="nav-title" id="navHeadline">Menyiapkan rute...</div>
+        <div class="nav-sub" id="navSub">Tekan Mulai Navigasi untuk memulai panduan jalan &amp; suara.</div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><small>Sisa Jarak</small><b id="kpiDist">-</b></div>
+      <div class="kpi"><small>Est. Waktu (2,5 m/s)</small><b id="kpiEta">-</b></div>
+      <div class="kpi"><small>Jalan ke Pintu</small><b id="kpiWalk">-</b></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn pri" id="startNavBtn">▶ Mulai Navigasi</button>
+      <button class="btn" id="stepNavBtn">Langkah Berikutnya ▸</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn voice-on" id="voiceBtn">🔊 Suara: Aktif</button>
+      <button class="btn" id="repeatVoiceBtn">↻ Ulangi Suara</button>
+    </div>
+    <p class="tts-note" id="ttsStatus">Suara menggunakan Web Speech API browser (Bahasa Indonesia jika tersedia).</p>
+  </section>
+
+  <section class="card">
+    <div class="bar">
+      <span class="lbl-sm">Denah &amp; Rute Sesuai Tiket</span>
+      <span style="font-size:11.5px;color:var(--mut);font-weight:700" id="ticketLockBadge">Terkunci pada Tiket</span>
+    </div>
+
+    <div class="scroll">
+      <svg id="map" viewBox="0 0 600 350" role="group" aria-label="Denah navigasi parkir 30 slot">
+        <rect class="road" x="8" y="288" width="584" height="44" rx="8"/>
+        <rect class="road" x="82" y="68" width="56" height="222"/>
+        <rect class="road" x="272" y="68" width="56" height="222"/>
+        <rect class="road" x="462" y="68" width="56" height="222"/>
+        <path class="ctr" d="M20 310H580M110 76V286M300 76V286M490 76V286"/>
+        <rect class="bld" id="dA" x="50" y="6" width="120" height="30" rx="8"/><text class="bt" x="110" y="26">🚪 Pintu A</text>
+        <rect class="bld on" id="dB" x="240" y="6" width="120" height="30" rx="8"/><text class="bt" x="300" y="26">🚪 Pintu B</text>
+        <rect class="bld" id="dC" x="430" y="6" width="120" height="30" rx="8"/><text class="bt" x="490" y="26">🚪 Pintu C</text>
+        <text class="tx" x="110" y="60">ZONA A</text>
+        <text class="tx" x="300" y="60">ZONA B</text>
+        <text class="tx" x="490" y="60">ZONA C</text>
+        <text class="gt" x="34" y="314">MASUK ▸</text>
+        <text class="gt" x="562" y="314">KELUAR ▸</text>
+        <g id="slots"></g>
+        <rect id="clZone" class="cl" y="68" width="56" height="222" display="none"/>
+        <path class="pv" id="pvLine"/>
+        <circle class="car-dot" id="carDot" cx="56" cy="310" r="6.5"/>
+      </svg>
+    </div>
+
+    <ol class="steps" id="stepList"></ol>
+
+    <details class="sim">
+      <summary>⚙️ Input Kode Tiket Manual, Uji Rerouting &amp; ESP32</summary>
+      <div class="tsec">
+        <div class="lbl-sm">Sinkronisasi Kode Tiket (Jika Dibuka Tanpa Scan QR)</div>
+        <div class="row" style="margin-top:6px">
+          <input id="manualTicketInp" placeholder="mis. PKW-102-B4 atau B4" autocomplete="off">
+          <select id="manualDoorSel" aria-label="Pintu tiket">
+            <option value="A">Pintu A</option>
+            <option value="B" selected>Pintu B</option>
+            <option value="C">Pintu C</option>
+          </select>
+          <button class="chip" id="applyTicketBtn">Terapkan Tiket</button>
+        </div>
+      </div>
+      <div class="tsec">
+        <div class="lbl-sm">Uji Dynamic Rerouting &amp; Jalur</div>
+        <div class="row" style="margin-top:6px">
+          <button class="chip" id="blockSlotBtn">🚫 Slot Tujuan Terisi</button>
+          <button class="chip" id="faultSlotBtn">⚠️ Slot Tujuan Bermasalah</button>
+          <button class="chip" id="closeLaneBtn">🚧 Tutup Lorong Zona</button>
+          <button class="chip" id="resetNavBtn">↺ Reset Simulasi</button>
+        </div>
+      </div>
+      <div class="tsec">
+        <div class="lbl-sm">Koneksi ESP32 (/status)</div>
+        <div class="row" style="margin-top:6px">
+          <input id="ipInp" placeholder="contoh 192.168.1.10" autocomplete="off">
+          <button class="chip" id="ipBtn">Hubungkan</button>
+        </div>
+        <small id="espMsg" style="display:block;color:var(--mut);font-size:11.5px;margin-top:4px">Belum terhubung ke ESP32.</small>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const LANES={A:110,B:300,C:490},ROAD=310,GATE={x:56,y:310},SW=40,SH=30,M=0.12,SPEED_MPS=2.5;
+const EVS=['C1','C2','C3','C4'],PRS=['A1','B9','B10'],PHYS=['A1','A2','A3','A4'];
+const TYPE_LBL={standard:'Reguler',ev:'EV',priority:'Prioritas'};
+const ICON={ev:'⚡',priority:'♿'};
+const ST_LBL={free:'Kosong',occupied:'Terisi',reserved:'Dipesan',fault:'Bermasalah'};
+const GLY={occupied:'✕',reserved:'⏱',fault:'!'};
+const STORAGE_KEY='parkwise_active_ticket';
+
+const slots=[],byId={};
+let initSlotId='A3',initCode='PKW-101-A3',initDoor='B',syncSource='Default Tiket';
+let doorZone='B',closedZone=null,targetSlot=null,stepIdx=0;
+let voiceEnabled=true,lastSpokenKey='',espIP='',espTimer=null,realSet=new Set(),failStreak=0;
+
+let svgSlots='';
+['A','B','C'].forEach(z=>{
+  const c=LANES[z];
+  for(let r=0;r<5;r++){
+    for(let k=0;k<2;k++){
+      const n=2*r+k+1,id=z+n;
+      const x=k?c+32:c-72,y=80+(4-r)*38;
+      const type=EVS.includes(id)?'ev':PRS.includes(id)?'priority':'standard';
+      const s={id,z,n,r,k,x,y,cx:x+SW/2,cy:y+SH/2,type,status:'free'};
+      slots.push(s);byId[id]=s;
+      svgSlots+=`<g class="slot free" data-id="${id}"><rect x="${x}" y="${y}" width="${SW}" height="${SH}" rx="6"/><text class="id" x="${s.cx}" y="${s.cy+4}">${id}</text><text class="ic" x="${x+33}" y="${y+10}">${ICON[type]||''}</text></g>`;
+    }
+  }
+});
+$('slots').innerHTML=svgSlots;
+slots.forEach(s=>s.el=$('slots').querySelector(`[data-id="${s.id}"]`));
+
+function resolveTicketData(){
+  const params=new URLSearchParams(location.search);
+  const qSlot=(params.get('slot')||'').toUpperCase();
+  const qCode=params.get('code')||'';
+  const qDoor=(params.get('door')||'').toUpperCase();
+  const qEsp=(params.get('esp')||'').trim();
+
+  if(qSlot&&byId[qSlot]){
+    initSlotId=qSlot;
+    initCode=qCode||`PKW-101-${qSlot}`;
+    initDoor=['A','B','C'].includes(qDoor)?qDoor:'B';
+    syncSource='Tersinkron via QR / Link Tiket';
+    if(qEsp)espIP=qEsp;
+    return;
+  }
+
+  try{
+    const savedRaw=localStorage.getItem(STORAGE_KEY);
+    if(savedRaw){
+      const saved=JSON.parse(savedRaw);
+      const sId=(saved.slot||'').toUpperCase();
+      if(sId&&byId[sId]){
+        initSlotId=sId;
+        initCode=saved.code||`PKW-101-${sId}`;
+        initDoor=['A','B','C'].includes((saved.door||'').toUpperCase())?saved.door.toUpperCase():'B';
+        syncSource='Tersinkron Otomatis dari Layar Gerbang';
+        if(saved.esp)espIP=saved.esp;
+        return;
+      }
+    }
+  }catch(_){}
+}
+
+function loadTicketIntoState(slotId, code, door, sourceLabel){
+  initSlotId=slotId;
+  initCode=code;
+  initDoor=door;
+  doorZone=door;
+  syncSource=sourceLabel;
+  closedZone=null;
+  stepIdx=0;
+  lastSpokenKey='';
+  $('rerouteBox').hidden=true;
+  $('syncSourceBadge').textContent=syncSource;
+  $('manualTicketInp').value=code;
+  $('manualDoorSel').value=door;
+
+  slots.forEach(s=>{if(!realSet.has(s.id))s.status='free';});
+  ['A2','A5','B3','B7','C5'].forEach(id=>{if(byId[id]&&!realSet.has(id))byId[id].status='occupied';});
+  if(byId[initSlotId]){
+    if(byId[initSlotId].status==='occupied'||byId[initSlotId].status==='fault')byId[initSlotId].status='free';
+    targetSlot=byId[initSlotId];
+  }else{
+    targetSlot=slots.find(s=>s.status==='free');
+  }
+}
+
+resolveTicketData();
+loadTicketIntoState(initSlotId,initCode,initDoor,syncSource);
+
+function turnDir(p0,p1,p2){
+  const v1x=p1.x-p0.x,v1y=p1.y-p0.y;
+  const v2x=p2.x-p1.x,v2y=p2.y-p1.y;
+  const cross=v1x*v2y-v1y*v2x;
+  return cross<0?'kiri':'kanan';
+}
+
+function getStartPoint(){
+  if(!targetSlot)return GATE;
+  const L=LANES[targetSlot.z];
+  if(stepIdx<=0)return GATE;
+  if(stepIdx===1)return{x:L,y:ROAD};
+  if(stepIdx===2)return{x:L,y:targetSlot.cy};
+  return{x:targetSlot.cx,y:targetSlot.cy};
+}
+
+function buildRouteToSlot(s, fromPt){
+  const L=LANES[s.z];
+  const rawPts=[fromPt,{x:L,y:ROAD},{x:L,y:s.cy},{x:s.cx,y:s.cy}];
+  const pts=[];
+  rawPts.forEach(p=>{
+    const prev=pts[pts.length-1];
+    if(!prev||Math.hypot(p.x-prev.x,p.y-prev.y)>1)pts.push(p);
+  });
+  if(pts.length===1)pts.push({x:s.cx,y:s.cy});
+
+  let segPx=0;
+  for(let i=1;i<pts.length;i++)segPx+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+  const distM=Math.max(1,Math.round(segPx*M));
+  const etaSec=Math.max(1,Math.round(distM/SPEED_MPS));
+  const dp={x:LANES[doorZone],y:38};
+  const walkM=Math.round((Math.abs(s.cx-dp.x)+Math.abs(s.cy-dp.y))*M);
+
+  const steps=[];
+  if(pts.length>=3){
+    const d1=turnDir(pts[0],pts[1],pts[2]);
+    steps.push({
+      dir:d1,
+      arrow:d1==='kiri'?'↰':'↱',
+      title:`Belok ${d1} menuju Lorong Zona ${s.z}`,
+      voice:`Belok ${d1} masuk ke Lorong Zona ${s.z}.`
+    });
+  }
+  if(pts.length>=4){
+    const d2=turnDir(pts[1],pts[2],pts[3]);
+    steps.push({
+      dir:d2,
+      arrow:d2==='kiri'?'↰':'↱',
+      title:`Belok ${d2} masuk ke slot ${s.id}`,
+      voice:`Lurus di lorong lalu belok ${d2} menuju slot ${s.id}.`
+    });
+  }
+  steps.push({
+    dir:'tiba',
+    arrow:'🅿️',
+    title:`Tiba di slot ${s.id} (jalan ±${walkM} m ke Pintu ${doorZone})`,
+    voice:`Anda telah tiba di slot ${s.id}. Jarak berjalan kaki ke Pintu ${doorZone} sekitar ${walkM} meter.`
+  });
+
+  return{pts,steps,distM,etaSec,walkM};
+}
+
+function findAlternativeSlot(fromPt){
+  const needType=targetSlot?targetSlot.type:'standard';
+  let cands=slots.filter(s=>s.status==='free'&&s.z!==closedZone&&s.type===needType);
+  if(!cands.length)cands=slots.filter(s=>s.status==='free'&&s.z!==closedZone);
+  if(!cands.length)return null;
+  cands.sort((a,b)=>{
+    const ra=buildRouteToSlot(a,fromPt),rb=buildRouteToSlot(b,fromPt);
+    return doorZone?((0.5*ra.distM+ra.walkM)-(0.5*rb.distM+rb.walkM)):(ra.distM-rb.distM);
+  });
+  return cands[0];
+}
+
+function speakText(text, key, forceCancel=false){
+  if(!voiceEnabled)return;
+  if(!forceCancel&&key&&key===lastSpokenKey)return;
+  if(!('speechSynthesis' in window)){
+    $('ttsStatus').textContent='Browser tidak mendukung SpeechSynthesis; navigasi visual tetap aktif.';
+    return;
+  }
+  try{
+    if(forceCancel||window.speechSynthesis.speaking)window.speechSynthesis.cancel();
+    const utt=new SpeechSynthesisUtterance(text);
+    const voices=window.speechSynthesis.getVoices()||[];
+    const idVoice=voices.find(v=>/id(-|_|$)/i.test(v.lang));
+    if(idVoice){
+      utt.voice=idVoice;
+      utt.lang=idVoice.lang;
+    }else{
+      utt.lang='id-ID';
+    }
+    utt.rate=1;
+    lastSpokenKey=key||text;
+    window.speechSynthesis.speak(utt);
+  }catch(_){
+    $('ttsStatus').textContent='Suara tidak dapat diputar pada perangkat ini; panduan visual tetap berjalan.';
+  }
+}
+
+function checkReroute(reasonMsg){
+  if(!targetSlot)return;
+  const invalid=(targetSlot.status!=='free'&&targetSlot.status!=='reserved')||targetSlot.z===closedZone;
+  if(!invalid)return;
+  const fromPt=getStartPoint();
+  const alt=findAlternativeSlot(fromPt);
+  stepIdx=0;
+  if(alt){
+    const prevId=targetSlot.id;
+    targetSlot=alt;
+    $('rerouteBox').hidden=false;
+    $('rerouteBox').textContent=`Rute diperbarui otomatis: ${reasonMsg} Slot dialihkan dari ${prevId} ke ${alt.id}.`;
+    const rt=buildRouteToSlot(targetSlot,fromPt);
+    const msg=`Rute berubah. ${reasonMsg} Rute baru menuju slot ${alt.id}. ${rt.steps[0].voice}`;
+    speakText(msg,`reroute-${alt.id}-${reasonMsg}`,true);
+  }else{
+    targetSlot=null;
+    $('rerouteBox').hidden=false;
+    $('rerouteBox').textContent=`${reasonMsg} Tidak ada slot kosong alternatif yang tersedia saat ini.`;
+    speakText('Rute diperbarui. Tidak ada slot kosong alternatif yang tersedia saat ini.','reroute-none',true);
+  }
+}
+
+function render(speakCurrent=false){
+  ['A','B','C'].forEach(z=>$('d'+z).setAttribute('class','bld'+(doorZone===z?' on':'')));
+  $('clZone').setAttribute('display',closedZone?'':'none');
+  if(closedZone)$('clZone').setAttribute('x',LANES[closedZone]-28);
+  $('closeLaneBtn').textContent=closedZone?`🚧 Buka Lorong ${closedZone}`:`🚧 Tutup Lorong ${targetSlot?targetSlot.z:'A'}`;
+
+  slots.forEach(s=>{
+    const dim=s.z===closedZone;
+    const isSel=targetSlot&&s.id===targetSlot.id;
+    const ic=s.status==='free'?(ICON[s.type]||''):GLY[s.status];
+    s.el.setAttribute('class',`slot ${s.status}${isSel?' sel':''}${realSet.has(s.id)?' real':''}${dim?' dim':''}`);
+    s.el.querySelector('.ic').textContent=ic;
+  });
+
+  $('doorInfo').textContent=`Pintu ${doorZone}`;
+  if(!targetSlot){
+    $('ticketInfo').textContent=`${initCode} • Tidak ada slot`;
+    $('arrowIcon').textContent='!';
+    $('navHeadline').textContent='Slot kosong tidak tersedia';
+    $('navSub').textContent='Coba buka lorong tertutup atau ubah skenario.';
+    $('kpiDist').textContent='-';
+    $('kpiEta').textContent='-';
+    $('kpiWalk').textContent='-';
+    $('pvLine').setAttribute('d','');
+    $('stepList').innerHTML='';
+    return;
+  }
+
+  $('ticketInfo').textContent=`${initCode} • Slot ${targetSlot.id} (${TYPE_LBL[targetSlot.type]})`;
+  const fromPt=getStartPoint();
+  const rt=buildRouteToSlot(targetSlot,fromPt);
+  const safeIdx=Math.min(stepIdx,rt.steps.length-1);
+  const curStep=rt.steps[safeIdx];
+  const carPt=rt.pts[Math.min(safeIdx,rt.pts.length-1)];
+
+  $('pvLine').setAttribute('d','M'+rt.pts.map(p=>`${p.x} ${p.y}`).join('L'));
+  $('carDot').setAttribute('cx',carPt.x);
+  $('carDot').setAttribute('cy',carPt.y);
+
+  $('arrowIcon').textContent=curStep.arrow;
+  $('navHeadline').textContent=curStep.title;
+  $('navSub').textContent=`Tujuan akhir: Slot ${targetSlot.id} (Zona ${targetSlot.z}) • Pintu ${doorZone}`;
+  $('kpiDist').textContent=`${rt.distM} m`;
+  $('kpiEta').textContent=`±${rt.etaSec} dtk`;
+  $('kpiWalk').textContent=`±${rt.walkM} m`;
+
+  $('stepList').innerHTML=rt.steps.map((st,i)=>`<li class="${i===safeIdx?'active':''}">${st.title}</li>`).join('');
+
+  if(speakCurrent){
+    speakText(curStep.voice,`${targetSlot.id}-step-${safeIdx}-${doorZone}`,false);
+  }
+}
+
+$('startNavBtn').addEventListener('click',()=>{
+  stepIdx=0;
+  $('startNavBtn').textContent='● Navigasi Aktif';
+  render(true);
+});
+
+$('stepNavBtn').addEventListener('click',()=>{
+  if(!targetSlot)return;
+  const rt=buildRouteToSlot(targetSlot,getStartPoint());
+  if(stepIdx<rt.steps.length-1){
+    stepIdx++;
+    render(true);
+  }else{
+    render(true);
+  }
+});
+
+$('voiceBtn').addEventListener('click',()=>{
+  voiceEnabled=!voiceEnabled;
+  $('voiceBtn').textContent=voiceEnabled?'🔊 Suara: Aktif':'🔇 Suara: Mati';
+  $('voiceBtn').className=voiceEnabled?'btn voice-on':'btn';
+  if(!voiceEnabled&&'speechSynthesis' in window){
+    window.speechSynthesis.cancel();
+  }else if(voiceEnabled){
+    render(true);
+  }
+});
+
+$('repeatVoiceBtn').addEventListener('click',()=>{
+  lastSpokenKey='';
+  render(true);
+});
+
+$('applyTicketBtn').addEventListener('click',()=>{
+  const raw=$('manualTicketInp').value.trim().toUpperCase();
+  const match=raw.match(/([ABC](?:10|[1-9]))$/);
+  if(!match||!byId[match[1]]){
+    alert('Masukkan kode tiket atau nomor slot yang valid (contoh: PKW-102-B4 atau B4).');
+    return;
+  }
+  const slotId=match[1];
+  const code=raw.startsWith('PKW-')?raw:`PKW-101-${slotId}`;
+  const door=$('manualDoorSel').value;
+  loadTicketIntoState(slotId,code,door,'Input Kode Tiket Manual');
+  render(false);
+});
+
+window.addEventListener('storage',e=>{
+  if(e.key===STORAGE_KEY&&e.newValue){
+    try{
+      const saved=JSON.parse(e.newValue);
+      const sId=(saved.slot||'').toUpperCase();
+      if(sId&&byId[sId]){
+        const door=['A','B','C'].includes((saved.door||'').toUpperCase())?saved.door.toUpperCase():'B';
+        loadTicketIntoState(sId,saved.code||`PKW-101-${sId}`,door,'Diperbarui Otomatis dari Gerbang');
+        render(false);
+      }
+    }catch(_){}
+  }
+});
+
+$('blockSlotBtn').addEventListener('click',()=>{
+  if(!targetSlot)return;
+  targetSlot.status='occupied';
+  checkReroute('Slot tujuan baru saja terisi.');
+  render(false);
+});
+
+$('faultSlotBtn').addEventListener('click',()=>{
+  if(!targetSlot)return;
+  targetSlot.status='fault';
+  checkReroute('Slot tujuan mengalami gangguan.');
+  render(false);
+});
+
+$('closeLaneBtn').addEventListener('click',()=>{
+  const z=targetSlot?targetSlot.z:'A';
+  closedZone=closedZone===z?null:z;
+  if(closedZone)checkReroute(`Lorong Zona ${closedZone} sedang ditutup.`);
+  else $('rerouteBox').hidden=true;
+  render(false);
+});
+
+$('resetNavBtn').addEventListener('click',()=>{
+  loadTicketIntoState(initSlotId,initCode,initDoor,syncSource);
+  render(false);
+});
+
+async function pollEsp(){
+  clearTimeout(espTimer);
+  if(!espIP)return;
+  const ctrl=new AbortController();
+  const tid=setTimeout(()=>ctrl.abort(),2500);
+  try{
+    const res=await fetch(`http://${espIP}/status`,{cache:'no-store',signal:ctrl.signal});
+    clearTimeout(tid);
+    if(res.ok){
+      const j=await res.json();
+      failStreak=0;
+      const keys=Object.keys(j).filter(k=>byId[k]);
+      realSet=new Set(keys.length?keys:PHYS);
+      keys.forEach(k=>{
+        if(byId[k]){
+          const val=j[k];
+          const nextSt=(val===null||val==='invalid')?'fault':(val?'occupied':'free');
+          if(targetSlot&&byId[k].id===targetSlot.id&&targetSlot.status==='reserved'&&nextSt==='free'){
+            byId[k].status='reserved';
+          }else{
+            byId[k].status=nextSt;
+          }
+        }
+      });
+      if(targetSlot&&(targetSlot.status!=='free'&&targetSlot.status!=='reserved')){
+        checkReroute(`Status slot ${targetSlot.id} berubah menjadi ${ST_LBL[targetSlot.status]}.`);
+      }
+      $('espTag').textContent=`ESP32 Terhubung (${espIP})`;
+      $('espTag').className='tag ok';
+      $('espMsg').textContent=`Sensor aktif: ${[...realSet].join(', ')||'-'}`;
+      render(false);
+    }
+  }catch(_){
+    clearTimeout(tid);
+    failStreak++;
+    if(failStreak>=2){
+      realSet.forEach(id=>{if(byId[id])byId[id].status='fault';});
+      if(targetSlot&&targetSlot.status==='fault'){
+        checkReroute(`Slot ${targetSlot.id} terdeteksi bermasalah.`);
+      }
+    }
+    $('espTag').textContent=`ESP32 Terputus (${espIP})`;
+    $('espTag').className='tag err';
+    $('espMsg').textContent='Koneksi /status gagal. Slot sensor ditandai Bermasalah agar tidak dianggap Kosong.';
+    render(false);
+  }
+  espTimer=setTimeout(pollEsp,1200);
+}
+
+$('ipBtn').addEventListener('click',()=>{
+  const v=$('ipInp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  espIP=v;
+  failStreak=0;
+  realSet=new Set();
+  if(!v){
+    $('espTag').textContent='ESP32: Simulasi';
+    $('espTag').className='tag';
+    $('espMsg').textContent='Mode simulasi aktif.';
+    render(false);
+    return;
+  }
+  $('espTag').textContent=`Menghubungkan ke ${v}...`;
+  pollEsp();
+});
+
+if(espIP){
+  $('ipInp').value=espIP;
+  $('espTag').textContent=`Menghubungkan ke ${espIP}...`;
+  pollEsp();
+}
+
+render(false);
+})();
+</script>
+</body>
+</html>
